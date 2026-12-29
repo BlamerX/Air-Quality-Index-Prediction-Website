@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airscope · India AQI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+</head>
+
+<body data-dashboard-session="{{ dashboard_session }}">
+    <header>
+        <div class="brand"><span>≈</span> Airscope</div>
+        <nav>
+            <a href="#overview">Overview</a>
+            <a href="#pipeline">Pipeline</a>
+            <a href="#dataset">City data</a>
+            <a href="#models">Models</a>
+            <a href="#predict">Predict</a>
+        </nav>
+        <span id="badge" class="badge">● Ready</span>
+    </header>
+
+    <main>
+        <!-- Overview -->
+        <section id="overview" class="landing">
+            <div class="hero onboarding">
+                <div>
+                    <div class="eyebrow">Air quality · Machine learning · India</div>
+                    <h1>Explore the air<br />we breathe.</h1>
+                    <p>
+                        Collect current city-level air quality readings, compare
+                        regression models, and estimate AQI from pollutant and weather
+                        measurements.
+                    </p>
+                    <div class="actions">
+                        <button class="primary job" onclick="start('fetch')">
+                            Fetch Latest AQI Data →
+                        </button>
+                        <button class="secondary job" onclick="useDefaultDataset()">
+                            Use default dataset
+                        </button>
+                        <button class="secondary job" onclick="start('full')">
+                            Run full pipeline
+                        </button>
+                    </div>
+                    <div class="hero-foot">
+                        Loads the bundled default dataset automatically, or fetch the latest readings anytime.
+                    </div>
+                </div>
+                <div class="hero-art" aria-hidden="true">
+                    <svg viewBox="0 0 350 300" fill="none">
+                        <circle cx="178" cy="145" r="111" stroke="#c9bda3" opacity=".45" />
+                        <circle cx="178" cy="145" r="83" stroke="#c9bda3" opacity=".5" />
+                        <circle cx="178" cy="145" r="53" stroke="#c9bda3" opacity=".7" />
+                        <path
+                            d="M20 115c45-40 80 40 135 4s104-36 173 12M20 153c45-40 80 40 135 4s104-36 173 12M20 191c45-40 80 40 135 4s104-36 173 12"
+                            stroke="#e0a76b" stroke-width="5" stroke-linecap="round" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="education-grid">
+                <article class="card education-card">
+                    <div class="section-heading">
+                        <div>
+                            <h2>What does the model estimate?</h2>
+                            <p>
+                                Machine learning learns a relationship between observed
+                                conditions and measured AQI.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="learning-flow">
+                        <div class="flow-node flow-input">
+                            <span class="flow-dot"></span>
+                            <h3>Measurements</h3>
+                            <div>PM2.5 · PM10 · gases</div>
+                            <div>Wind · temperature · humidity</div>
+                        </div>
+                        <div class="flow-arrow" aria-hidden="true"><i></i>→</div>
+                        <div class="flow-node flow-model">
+                            <div class="model-network" aria-hidden="true">
+                                <i></i><i></i><i></i><i></i><i></i><i></i>
+                            </div>
+                            <h3>Trained regressor</h3>
+                            <div>Learned patterns</div>
+                        </div>
+                        <div class="flow-arrow" aria-hidden="true"><i></i>→</div>
+                        <div class="flow-node flow-output">
+                            <div class="output-mark">AQI</div>
+                            <h3>Estimated index</h3>
+                            <div>For the input conditions</div>
+                        </div>
+                    </div>
+                    <p class="education-caption">
+                        The prediction estimates AQI from the measurements you enter. A
+                        future forecast would require future pollutant and weather inputs.
+                    </p>
+                </article>
+
+                <article class="card scale-card">
+                    <h2>India AQI scale</h2>
+                    <p class="muted">Explore the six Indian AQI categories.</p>
+                    <div class="scale-demo">
+                        <div>
+                            <small>Illustrative AQI</small>
+                            <strong id="aqi-demo-number">75</strong>
+                        </div>
+                        <span id="aqi-demo-label" class="scale-label">Satisfactory</span>
+                    </div>
+                    <div class="scale-track">
+                        <input id="aqi-demo" class="aqi-range" type="range" min="0" max="500" value="75" step="1"
+                            aria-label="Illustrative India AQI value" aria-valuetext="75, Satisfactory" />
+                        <div class="scale-marker" id="aqi-demo-marker" aria-hidden="true"></div>
+                    </div>
+                    <div class="scale-minmax">
+                        <span>0</span>
+                        <span>500</span>
+                    </div>
+                    <div class="aqi-categories">
+                        <button data-aqi="25" style="--band: #31904c">
+                            <i></i>
+                            <span>Good</span>
+                            <small>0–50</small>
+                        </button>
+                        <button data-aqi="75" style="--band: #89ae38">
+                            <i></i>
+                            <span>Satisfactory</span>
+                            <small>51–100</small>
+                        </button>
+                        <button data-aqi="150" style="--band: #e0b92b">
+                            <i></i>
+                            <span>Moderate</span>
+                            <small>101–200</small>
+                        </button>
+                        <button data-aqi="250" style="--band: #e48a30">
+                            <i></i>
+                            <span>Poor</span>
+                            <small>201–300</small>
+                        </button>
+                        <button data-aqi="350" style="--band: #c54636">
+                            <i></i>
+                            <span>Very Poor</span>
+                            <small>301–400</small>
+                        </button>
+                        <button data-aqi="450" style="--band: #862b46">
+                            <i></i>
+                            <span>Severe</span>
+                            <small>401–500</small>
+                        </button>
+                    </div>
+                </article>
+            </div>
+
+            <div class="landing-intro">
+                <h2>From readings to predictions</h2>
+                <p>
+                    Start by collecting current observations or run the complete
+                    analysis in one step.
+                </p>
+            </div>
+
+            <div class="overview-links">
+                <a class="card" href="#pipeline">
+                    <span class="onboard-icon">01</span>
+                    <h3>Collect observations</h3>
+                    <p>
+                        Follow live data collection, see unavailable measurements and
+                        inspect extraction events.
+                    </p>
+                    <span class="link-label">Open pipeline →</span>
+                </a>
+                <a class="card" href="#models">
+                    <span class="onboard-icon">02</span>
+                    <h3>Build and compare models</h3>
+                    <p>
+                        Prepare the data and evaluate 12 regression algorithms using
+                        held-out metrics.
+                    </p>
+                    <span class="link-label">Explore models →</span>
+                </a>
+                <a class="card" href="#predict">
+                    <span class="onboard-icon">03</span>
+                    <h3>Estimate air quality</h3>
+                    <p>
+                        Enter pollutant and weather values or use a collected city record
+                        to run a prediction.
+                    </p>
+                    <span class="link-label">Open prediction →</span>
+                </a>
+            </div>
+
+            <div class="onboarding-note">
+                <strong>Real observations, clear limitations.</strong>
+                <span>
+                    Unavailable source measurements are marked N/A. Starts with the
+                    default dataset (AQI_Data.csv); fetch latest readings anytime.
+                </span>
+                <a href="#dataset">Explore city data →</a>
+            </div>
+        </section>
+
+        <!-- Pipeline -->
+        <section id="pipeline" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>Data & training pipeline</h2>
+                    <p>Follow each stage as it runs in the background.</p>
+                </div>
+                <div class="actions">
+                    <button class="secondary job" onclick="useDefaultDataset()">
+                        Use default dataset
+                    </button>
+                    <button class="secondary job" onclick="start('fetch')">
+                        Fetch Latest AQI Data
+                    </button>
+                    <button class="primary job" id="train" onclick="start('train')">
+                        Train session data →
+                    </button>
+                </div>
+            </div>
+
+            <div class="workflow">
+                <div class="stage" id="stage-gathering">
+                    <div class="step">01 · Extract</div>
+                    <h3>City data collection</h3>
+                    <p id="extract-state">Collect pollutant and weather values.</p>
+                </div>
+                <div class="stage" id="stage-feature_selection">
+                    <div class="step">02 · Prepare</div>
+                    <h3>Feature engineering</h3>
+                    <p>Clean, derive features and compare scalers.</p>
+                </div>
+                <div class="stage" id="stage-training">
+                    <div class="step">03 · Train</div>
+                    <h3>Model evaluation</h3>
+                    <p>Compare 12 regression algorithms.</p>
+                </div>
+            </div>
+
+            <div class="card activity-summary">
+                <div class="line">
+                    <h3 class="title">Current activity</h3>
+                    <strong id="percent">0%</strong>
+                </div>
+                <div id="activity" role="status">Ready to start</div>
+                <div class="progress" role="progressbar" aria-label="Pipeline progress" aria-valuemin="0"
+                    aria-valuemax="100" aria-valuenow="0">
+                    <i id="progress"></i>
+                </div>
+                <div class="line muted">
+                    <span id="counts">No active extraction</span>
+                    <span id="phase">Idle</span>
+                </div>
+                <div id="pipeline-source" class="dataset-meta">
+                    No dataset selected.
+                </div>
+                <div class="stage-kpis">
+                    <div>
+                        <small>States checked</small>
+                        <b id="state-count">0</b>
+                    </div>
+                    <div>
+                        <small>Records received</small>
+                        <b id="received">0</b>
+                    </div>
+                    <div>
+                        <small>Partial records</small>
+                        <b id="partial">0</b>
+                    </div>
+                    <div>
+                        <small>Request failures</small>
+                        <b id="failed">0</b>
+                    </div>
+                </div>
+                <div id="notice" class="notice" role="status"></div>
+            </div>
+
+            <div class="card map-card">
+                <div class="section-heading">
+                    <div>
+                        <h3 class="title">Live collection map</h3>
+                        <p class="muted">
+                            Watch resolved locations appear as site records are collected.
+                        </p>
+                    </div>
+                    <div class="map-controls">
+                        <label for="pipeline-map-metric">Color by</label>
+                        <select id="pipeline-map-metric">
+                            <option value="AQI">AQI</option>
+                            <option value="PM2.5">PM2.5</option>
+                            <option value="PM10">PM10</option>
+                            <option value="O3">O₃</option>
+                            <option value="SO2">SO₂</option>
+                            <option value="CO">CO</option>
+                            <option value="NO2">NO₂</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="map-summary">
+                    <div>
+                        <small>Records loaded from website</small>
+                        <strong id="pipeline-map-total">0</strong>
+                    </div>
+                    <div>
+                        <small>Geolocations resolved</small>
+                        <strong id="pipeline-map-located">0</strong>
+                    </div>
+                    <div>
+                        <small>Mapped with selected reading</small>
+                        <strong id="pipeline-map-observed">0</strong>
+                    </div>
+                </div>
+                <div id="pipeline-map-empty" class="map-empty">
+                    <div>
+                        <strong>No city locations yet</strong>
+                        <p class="muted">
+                            Fetch Latest AQI Data or use the default dataset to view the map.
+                        </p>
+                    </div>
+                </div>
+                <div id="pipeline-city-map" class="map-canvas" hidden></div>
+                <div class="map-credit" id="pipeline-map-scale">
+                    Low <span class="map-key"></span> High · Gray markers indicate
+                    unavailable readings.
+                </div>
+                <div class="map-credit">
+                    Locations from
+                    <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
+                    (CC BY 4.0). City or district representative points, with unmatched
+                    places omitted. Map tiles © OpenStreetMap contributors.
+                </div>
+            </div>
+
+            <details class="card full-width events-panel">
+                <summary class="line">
+                    <h3 class="title">Activity events</h3>
+                    <span id="event-count" class="muted">0 events</span>
+                </summary>
+                <div class="event-tools">
+                    <input id="event-search" aria-label="Search activity events"
+                        placeholder="Search city, result or message" />
+                    <select id="stage-filter" aria-label="Filter activity stage">
+                        <option value="">All stages</option>
+                        <option value="gathering">Extraction</option>
+                        <option value="feature_selection">Feature engineering</option>
+                        <option value="training">Training</option>
+                        <option value="complete">Complete</option>
+                        <option value="idle">Idle</option>
+                    </select>
+                    <select id="level-filter" aria-label="Filter activity severity">
+                        <option value="">All statuses</option>
+                        <option value="info">Information</option>
+                        <option value="success">Success</option>
+                        <option value="warning">Partial / warning</option>
+                        <option value="error">Error</option>
+                    </select>
+                    <label>
+                        <input id="follow" type="checkbox" checked /> Auto-follow
+                    </label>
+                </div>
+                <div class="event-list" id="log" aria-label="Activity events">
+                    <div class="empty">Run a pipeline to see activity here.</div>
+                </div>
+            </details>
+        </section>
+
+        <!-- City data -->
+        <section id="dataset" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>City AQI data</h2>
+                    <p id="dataset-label">
+                        Fetch data to see measurements as they arrive.
+                    </p>
+                </div>
+                <div class="actions" style="align-items: center;">
+                    <button class="secondary job" onclick="useDefaultDataset()">
+                        Use default dataset
+                    </button>
+                    <input class="search" id="search" placeholder="Search city or state"
+                        aria-label="Search city or state" />
+                </div>
+            </div>
+
+            <div class="card compare-card" id="compare-card">
+                <div class="section-heading compare-head">
+                    <div>
+                        <h3 class="title">City-vs-City Pollutant Comparison</h3>
+                        <p class="muted" id="compare-subtitle">
+                            Select up to 3 cities from the table below to compare readings side by side.
+                        </p>
+                    </div>
+                    <div class="actions" style="align-items: center;">
+                        <span class="badge" id="compare-count">0 / 3 selected</span>
+                        <button class="secondary" type="button" id="compare-clear">Clear</button>
+                    </div>
+                </div>
+                <div class="compare-grid" id="compare-grid"></div>
+            </div>
+
+            <div class="card">
+                <p class="dataset-meta">
+                    Source measurements · N/A indicates an unavailable reading. Check up to 3 cities to compare, or scroll
+                    horizontally to explore all fields.
+                </p>
+                <div class="tablewrap" tabindex="0"
+                    aria-label="City measurements, scroll horizontally for additional columns">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="compare-col">Cmp</th>
+                                <th>City / State</th>
+                                <th>AQI</th>
+                                <th>PM2.5</th>
+                                <th>PM10</th>
+                                <th>O₃</th>
+                                <th>SO₂</th>
+                                <th>CO</th>
+                                <th>NO₂</th>
+                                <th>Wind (km/h)</th>
+                                <th>Humidity (%)</th>
+                                <th>Temp (°C)</th>
+                                <th>AQI category</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cities"></tbody>
+                    </table>
+                    <div class="empty" id="city-empty">
+                        No city records available yet.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card map-card">
+                <div class="section-heading">
+                    <div>
+                        <h3 class="title">Geographic distribution</h3>
+                        <p class="muted">
+                            Explore measured air quality across Indian cities and districts.
+                        </p>
+                    </div>
+                    <div class="map-controls">
+                        <label for="map-metric">Color by</label>
+                        <select id="map-metric">
+                            <option value="AQI">AQI</option>
+                            <option value="PM2.5">PM2.5</option>
+                            <option value="PM10">PM10</option>
+                            <option value="O3">O₃</option>
+                            <option value="SO2">SO₂</option>
+                            <option value="CO">CO</option>
+                            <option value="NO2">NO₂</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="map-summary">
+                    <div>
+                        <small>Matching records</small>
+                        <strong id="map-total">0</strong>
+                    </div>
+                    <div>
+                        <small>Geolocated</small>
+                        <strong id="map-located">0</strong>
+                    </div>
+                    <div>
+                        <small>Mapped with selected reading</small>
+                        <strong id="map-observed">0</strong>
+                    </div>
+                </div>
+                <div id="map-empty" class="map-empty">
+                    <div>
+                        <strong>No city locations yet</strong>
+                        <p class="muted">
+                            Fetch Latest AQI Data or use the default dataset to view the map.
+                        </p>
+                    </div>
+                </div>
+                <div id="city-map" class="map-canvas" hidden></div>
+                <div class="map-credit" id="map-scale">
+                    Low <span class="map-key"></span> High · Gray markers indicate
+                    unavailable readings.
+                </div>
+                <div class="map-credit">
+                    Locations from
+                    <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
+                    (CC BY 4.0). City or district representative points, with unmatched
+                    places omitted. Map tiles © OpenStreetMap contributors.
+                </div>
+            </div>
+
+            <div class="card spotlight-card" id="state-spotlight-card">
+                <div class="section-heading compare-head">
+                    <div>
+                        <h3 class="title">State Average AQI Spotlight</h3>
+                        <p class="muted" id="state-spotlight-note">
+                            Mean AQI across states and regions in the active dataset. Click a row to filter the city table.
+                        </p>
+                    </div>
+                    <span class="badge" id="state-spotlight-count">0 regions</span>
+                </div>
+                <div class="spotlight-grid">
+                    <div class="spotlight-col">
+                        <h4 class="spotlight-high-title">Highest average AQI</h4>
+                        <div id="states-high" class="spotlight-list">
+                            <div class="empty">No state data available yet.</div>
+                        </div>
+                    </div>
+                    <div class="spotlight-col">
+                        <h4 class="spotlight-low-title">Lowest average AQI</h4>
+                        <div id="states-low" class="spotlight-list">
+                            <div class="empty">No state data available yet.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Models & analysis -->
+        <section id="models" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>Analysis & model performance</h2>
+                    <p>
+                        Explore observed measurements, evaluate regressors and inspect the
+                        factors used by the predictive model.
+                    </p>
+                </div>
+            </div>
+
+            <div class="analysis-tabs" role="tablist" aria-label="Analysis views">
+                <button role="tab" aria-selected="true" data-analysis="eda">
+                    Dataset EDA
+                </button>
+                <button role="tab" aria-selected="false" data-analysis="performance">
+                    Model performance
+                </button>
+                <button role="tab" aria-selected="false" data-analysis="features">
+                    Feature analysis
+                </button>
+            </div>
+
+            <!-- EDA tab -->
+            <div id="analysis-eda" role="tabpanel">
+                <div class="card analysis-summary">
+                    <div>
+                        <strong id="eda-count">0</strong>
+                        <small>Observed records</small>
+                    </div>
+                    <div>
+                        <strong id="eda-fields">—</strong>
+                        <small>Measured variables</small>
+                    </div>
+                    <div>
+                        <strong id="eda-date">—</strong>
+                        <small>Latest observation</small>
+                    </div>
+                </div>
+
+                <div id="eda-empty" class="card empty">
+                    Fetch Latest AQI Data or use the default dataset to unlock exploratory data analysis.
+                </div>
+
+                <div id="eda-content" hidden>
+                    <div class="card analysis-card">
+                        <h3 class="title">Descriptive statistics</h3>
+                        <p class="muted">
+                            Computed from source readings. Missing observations are excluded
+                            from each variable’s statistics.
+                        </p>
+                        <div class="tablewrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th>Count</th>
+                                        <th>Missing</th>
+                                        <th>Coverage</th>
+                                        <th>Mean</th>
+                                        <th>Std dev</th>
+                                        <th>Min</th>
+                                        <th>25%</th>
+                                        <th>Median</th>
+                                        <th>75%</th>
+                                        <th>Max</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="eda-stats"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="analysis-grid">
+                        <div class="card">
+                            <h3 class="title">Measurement coverage</h3>
+                            <div id="coverage-plot" class="analysis-plot"></div>
+                        </div>
+                        <div class="card">
+                            <h3 class="title">AQI category distribution</h3>
+                            <div id="category-plot" class="analysis-plot"></div>
+                        </div>
+                        <div class="card">
+                            <h3 class="title">Measurement distribution</h3>
+                            <label for="distribution-select">Variable</label>
+                            <select id="distribution-select" class="analysis-select"></select>
+                            <div id="distribution-plot" class="analysis-plot"></div>
+                        </div>
+                        <div class="card">
+                            <h3 class="title">Measurement relationship to AQI</h3>
+                            <label for="relationship-select">Variable</label>
+                            <select id="relationship-select" class="analysis-select"></select>
+                            <div id="relationship-plot" class="analysis-plot"></div>
+                        </div>
+                    </div>
+
+                    <div class="card analysis-card">
+                        <div class="section-heading compare-head">
+                            <div>
+                                <h3 class="title">PM2.5 vs. AQI Relationship</h3>
+                                <p id="pm25-outlier-note" class="muted">
+                                    Colored by Indian AQI category. Ringed points highlight cities where AQI is much higher than PM2.5 alone suggests.
+                                </p>
+                            </div>
+                            <span class="badge" id="pm25-outlier-badge">Outlier spotlight</span>
+                        </div>
+                        <div id="pm25-aqi-plot" class="analysis-plot pm25-plot"></div>
+                    </div>
+
+                    <div class="card analysis-card">
+                        <h3 class="title">Observed correlation heatmap</h3>
+                        <p id="correlation-note" class="muted">
+                            Paired Pearson correlations require enough observed
+                            measurements.
+                        </p>
+                        <div id="correlation-plot" class="analysis-plot heatmap"></div>
+                    </div>
+
+                    <div class="analysis-grid">
+                        <div class="card">
+                            <h3 class="title">Highest observed AQI</h3>
+                            <div class="tablewrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>City</th>
+                                            <th>State</th>
+                                            <th>AQI</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="highest"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3 class="title">Lowest observed AQI</h3>
+                            <div class="tablewrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>City</th>
+                                            <th>State</th>
+                                            <th>AQI</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lowest"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance tab -->
+            <div id="analysis-performance" role="tabpanel" hidden>
+                <div class="card analysis-summary">
+                    <div>
+                        <strong id="winning-model">—</strong>
+                        <small>Lowest held-out MSE</small>
+                    </div>
+                    <div>
+                        <strong id="train-test-count">—</strong>
+                        <small>Training / test records</small>
+                    </div>
+                    <div>
+                        <strong id="winning-scaler">—</strong>
+                        <small>Selected scaler</small>
+                    </div>
+                </div>
+
+                <div class="card analysis-card">
+                    <h3 class="title">Model leaderboard</h3>
+                    <p id="evaluation-note" class="muted">
+                        Train the current session data to compare models.
+                    </p>
+                    <div class="tablewrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Model</th>
+                                    <th>MSE ↓</th>
+                                    <th>RMSE ↓</th>
+                                    <th>MAE ↓</th>
+                                    <th>R² ↑</th>
+                                    <th>CV MSE ↓</th>
+                                    <th>CV std</th>
+                                </tr>
+                            </thead>
+                            <tbody id="metrics"></tbody>
+                        </table>
+                        <div class="empty" id="model-empty">
+                            Train models to view results.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-grid">
+                    <div class="card">
+                        <div class="line">
+                            <h3 class="title">Performance chart</h3>
+                            <select id="metric-select" class="analysis-select">
+                                <option value="r2">R²</option>
+                                <option value="mse">MSE</option>
+                                <option value="rmse">RMSE</option>
+                                <option value="mae">MAE</option>
+                                <option value="cv_mse">CV MSE</option>
+                            </select>
+                        </div>
+                        <div id="chart" class="chart empty">No metrics available.</div>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Test residual summary</h3>
+                        <label for="diagnostic-select">Evaluated model</label>
+                        <select id="diagnostic-select" class="analysis-select" disabled></select>
+                        <div id="residual-summary" class="empty">
+                            Train models to inspect the held-out residuals.
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Actual vs. predicted AQI</h3>
+                        <div id="prediction-plot" class="analysis-plot empty">
+                            No test predictions available.
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Residuals vs. predicted AQI</h3>
+                        <div id="residual-plot" class="analysis-plot empty">
+                            No test residuals available.
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Residual distribution</h3>
+                        <div id="residual-dist" class="analysis-plot empty">
+                            No test residuals available.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature analysis tab -->
+            <div id="analysis-features" role="tabpanel" hidden>
+                <div class="analysis-grid">
+                    <div class="card">
+                        <h3 class="title">Winning model feature importance</h3>
+                        <p class="muted">
+                            Available for models exposing native feature importance. Values
+                            describe model behavior, not causation.
+                        </p>
+                        <div id="importance" class="chart empty">
+                            Available after training a supported model.
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Features used for prediction</h3>
+                        <div id="feature-list" class="empty">
+                            No trained model available.
+                        </div>
+                        <p class="muted">
+                            Predictor selection excludes AQI-derived labels and low-coverage
+                            measurement fields.
+                        </p>
+                    </div>
+                    <div class="card">
+                        <h3 class="title">Scaler comparison</h3>
+                        <p class="muted">
+                            Five-fold training-set CV MSE with linear regression.
+                        </p>
+                        <div id="scaler-chart" class="chart empty">
+                            No scaler evaluation available.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Predict -->
+        <section id="predict" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>Predict air quality</h2>
+                    <p>
+                        Enter measurements or select a city from the table to fill the
+                        form.
+                    </p>
+                </div>
+                <span id="model-ready" class="badge">Model unavailable</span>
+            </div>
+
+            <div class="split">
+                <form class="card" id="prediction">
+                    <div class="predict-model-row">
+                        <label for="predict-model">
+                            Regression model
+                            <select id="predict-model" name="model_name" disabled>
+                                <option value="">Train models first</option>
+                            </select>
+                        </label>
+                        <small class="muted" id="predict-model-hint">
+                            Switch between any trained model to compare its estimate on the same inputs.
+                        </small>
+                    </div>
+                    <div class="form-grid" id="fields"></div>
+                    <button id="predict-button" class="primary" style="margin-top: 18px" disabled>
+                        Calculate AQI →
+                    </button>
+                    <div class="notice" id="predict-error" role="status"></div>
+                </form>
+                <div class="card result" id="result">
+                    <div class="muted">Your prediction will appear here.</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer">
+            Airscope · India air quality prediction workspace
+        </div>
+    </main>
+
+    <script src="/assets/plotly.js" defer></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+</body>
+
+</html>

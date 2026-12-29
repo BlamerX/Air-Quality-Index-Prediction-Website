@@ -1,0 +1,4 @@
+India geographic place data: GeoNames (https://www.geonames.org/).
+Source: https://download.geonames.org/export/dump/IN.zip and admin1CodesASCII.txt, retrieved 2026-12-29.
+Licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+Modified: selected populated-place and administrative records and columns; retained source IDs; added state names and Delhi ADM1 centroid.
